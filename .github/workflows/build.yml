@@ -30,12 +30,14 @@ jobs:
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install @capacitor/assets
 
-      - name: Create app files
+      - name: Prepare App Files
         run: |
-          mkdir -p www
+          mkdir -p www assets
           cp index.html www/index.html
           cp file_0000000056b48243bbff7b936101c458.png www/icon.png
+          cp file_0000000056b48243bbff7b936101c458.png assets/icon-only.png
 
       - name: Configure Capacitor
         run: |
@@ -48,9 +50,13 @@ jobs:
           EOF
 
       - name: Add Android
-        run: |
-          npx cap add android
-          npx cap sync android
+        run: npx cap add android
+
+      - name: Generate App Icon
+        run: npx capacitor-assets generate --android
+
+      - name: Sync Android
+        run: npx cap sync android
 
       - name: Build APK
         run: |

@@ -1,0 +1,186 @@
+
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10251f">
+<title>B Voice Studio</title>
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1512;color:#fff;font-family:Arial,sans-serif;padding:15px}
+header{text-align:center;color:#d6ad5c;padding:15px}
+h1{margin:5px;font-size:25px}
+.card{background:#172c23;border:1px solid #31503d;border-radius:18px;padding:15px;margin:12px 0}
+h3{color:#d6ad5c;margin-top:0}
+button,.file{background:#28694d;color:white;border:0;border-radius:12px;padding:12px;margin:4px;cursor:pointer;font-weight:bold}
+.gold{background:#c59b4b;color:#10251f}
+input[type=range]{width:100%;accent-color:#d6ad5c}
+audio{width:100%;margin-top:10px}
+.deck{background:#102019;border-radius:14px;padding:12px;margin:10px 0}
+input[type=file]{display:none}
+input[type=text]{width:100%;padding:12px;border-radius:10px;border:0;margin:7px 0}
+#status{color:#a9d9b8;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<div style="font-size:42px">🎧</div>
+<h1>B VOICE STUDIO</h1>
+<div>DJ • REMIX • MUSIC STUDIO</div>
+</header>
+
+<div class="card">
+<h3>🎵 DJ PLAYER</h3>
+<div class="deck">
+<b>DECK A</b><br>
+<label class="file">＋ هەڵبژاردنی گۆرانی
+<input type="file" id="fileA" accept="audio/*">
+</label>
+<div id="nameA">گۆرانی یەکەم</div>
+<audio id="audioA" controls></audio>
+</div>
+<div class="deck">
+<b>DECK B</b><br>
+<label class="file">＋ هەڵبژاردنی گۆرانی
+<input type="file" id="fileB" accept="audio/*">
+</label>
+<div id="nameB">گۆرانی دووەم</div>
+<audio id="audioB" controls></audio>
+</div>
+</div>
+
+<div class="card">
+<h3>🎚️ MIXER</h3>
+<label>تێکەڵکردنی A و B</label>
+<input type="range" id="cross" min="0" max="100" value="50">
+<label>دەنگی گشتی</label>
+<input type="range" id="volume" min="0" max="100" value="80">
+<label>خێرایی گۆرانی</label>
+<input type="range" id="speed" min="50" max="150" value="100">
+</div>
+
+<div class="card">
+<h3>🎛️ EFFECTS</h3>
+<label>Bass</label>
+<input type="range" id="bass" min="-15" max="15" value="0">
+<label>Treble</label>
+<input type="range" id="treble" min="-15" max="15" value="0">
+<label>Echo</label>
+<input type="range" id="echo" min="0" max="100" value="0">
+</div>
+
+<div class="card">
+<h3>⭐ دڵخوازەکان</h3>
+<button onclick="favorite()">زیادکردنی گۆرانی بۆ دڵخوازەکان</button>
+<div id="favs"></div>
+</div>
+
+<div class="card">
+<h3>🎙️ تۆمارکردنی ریمیکس</h3>
+<button class="gold" onclick="startRecording()">● دەستپێکردنی تۆمار</button>
+<button onclick="stopRecording()">■ کۆتاییهێنان</button>
+<div id="status">ئامادەیە</div>
+</div>
+
+<div class="card">
+<h3>📁 فۆڵدەری گۆرانیبێژ</h3>
+<input type="text" id="singer" placeholder="ناوی گۆرانیبێژ">
+<button onclick="addSinger()">زیادکردنی گۆرانیبێژ</button>
+<div id="singers"></div>
+</div>
+
+<script>
+const A=document.getElementById('audioA');
+const B=document.getElementById('audioB');
+let files={A:null,B:null};
+let recorder,parts=[],stream;
+
+function loadFile(id,audio,name){
+ document.getElementById(id).onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ files[name]=f;
+ audio.src=URL.createObjectURL(f);
+ document.getElementById('name'+name).textContent=f.name;
+ };
+}
+loadFile('fileA',A,'A');
+loadFile('fileB',B,'B');
+
+document.getElementById('cross').oninput=e=>{
+ let x=e.target.value/100;
+ A.volume=(1-x)*Number(document.getElementById('volume').value)/100;
+ B.volume=x*Number(document.getElementById('volume').value)/100;
+};
+document.getElementById('volume').oninput=()=>{
+ document.getElementById('cross').dispatchEvent(new Event('input'));
+};
+document.getElementById('speed').oninput=e=>{
+ A.playbackRate=e.target.value/100;
+ B.playbackRate=e.target.value/100;
+};
+
+function favorite(){
+ let f=files.A||files.B;
+ if(!f){alert('سەرەتا گۆرانی هەڵبژێرە');return}
+ let arr=JSON.parse(localStorage.favs||'[]');
+ if(!arr.includes(f.name))arr.push(f.name);
+ localStorage.favs=JSON.stringify(arr);showFavs();
+}
+function showFavs(){
+ document.getElementById('favs').innerHTML=(JSON.parse(localStorage.favs||'[]')).map(x=>'⭐ '+x).join('<br>')||'هیچ گۆرانییەک نییە';
+}
+function addSinger(){
+ let n=document.getElementById('singer').value.trim();
+ if(!n)return;
+ let a=JSON.parse(localStorage.singers||'[]');
+ if(!a.includes(n))a.push(n);
+ localStorage.singers=JSON.stringify(a);
+ showSingers();document.getElementById('singer').value='';
+}
+function showSingers(){
+ document.getElementById('singers').innerHTML=(JSON.parse(localStorage.singers||'[]')).map(x=>'📁 '+x).join('<br>');
+}
+async function startRecording(){
+ try{
+ if(!A.src&&!B.src){alert('سەرەتا گۆرانی هەڵبژێرە');return}
+ const AC=window.AudioContext||window.webkitAudioContext;
+ const ctx=new AC();
+ const dest=ctx.createMediaStreamDestination();
+ const master=ctx.createGain();
+ const sources=[];
+ [A,B].forEach(audio=>{
+ if(!audio.src)return;
+ const src=ctx.createMediaElementSource(audio);
+ const gain=ctx.createGain();
+ src.connect(gain);gain.connect(master);
+ sources.push({gain,audio});
+ });
+ master.connect(dest);master.connect(ctx.destination);
+ function mix(){
+ let x=Number(document.getElementById('cross').value)/100;
+ sources.forEach(s=>s.gain.gain.value=(s.audio===A?1-x:x)*Number(document.getElementById('volume').value)/100);
+ }
+ mix();document.getElementById('cross').oninput=mix;
+ stream=dest.stream;
+ recorder=new MediaRecorder(stream);
+ parts=[];
+ recorder.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+ recorder.onstop=()=>{
+ let blob=new Blob(parts,{type:recorder.mimeType||'audio/webm'});
+ let url=URL.createObjectURL(blob);
+ let link=document.createElement('a');link.href=url;link.download='B-Remix.webm';link.click();
+ document.getElementById('status').textContent='ریمیکسەکەت هەڵگیرا!';
+ };
+ recorder.start();
+ document.getElementById('status').textContent='تۆمارکردن دەستی پێکرد';
+ }catch(e){document.getElementById('status').textContent='تۆمارکردن لەم وێبگەڕەدا پشتگیری ناکرێت';}
+}
+function stopRecording(){
+ if(recorder&&recorder.state==='recording')recorder.stop();
+}
+showFavs();showSingers();
+</script>
+</body>
+</html>
